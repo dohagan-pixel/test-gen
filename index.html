@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GWI gradient cover generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Ovo&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF; --panel:#FBFAFA; --line:#E8E5E3; --text:#1E1B1A; --muted:#7F7B79; --pink:#FF0077;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Instrument Sans',system-ui,sans-serif}
+  .app{display:grid;grid-template-columns:340px 1fr;min-height:100vh}
+  aside{background:var(--panel);border-right:1px solid var(--line);padding:28px 24px;display:flex;flex-direction:column;gap:22px}
+  h1{font-family:'Ovo',serif;font-weight:400;font-size:30px;line-height:1.1;margin:0}
+  label.t{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .chips{display:flex;flex-direction:column;gap:8px}
+  .chip{display:flex;align-items:center;gap:8px;width:100%;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font:inherit;font-size:14px;color:var(--text)}
+  .sizes{display:flex;flex-wrap:wrap;gap:8px}
+  .sz{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font:inherit;font-size:14px;color:var(--text)}
+  .sz small{color:var(--muted);font-size:12px;margin-left:6px}
+  .sz[aria-pressed=true]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+  .chip small{margin-left:auto}
+  .chip[aria-pressed=true]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+  .sw{display:inline-flex}.sw i{width:12px;height:12px;border-radius:50%;margin-right:-4px;border:1.5px solid #fff}
+  input[type=range]{width:100%;accent-color:var(--pink)}
+  input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  .btn{height:48px;border-radius:999px;border:1px solid var(--text);font:inherit;font-weight:600;font-size:16px;cursor:pointer;padding:0 22px}
+  .primary{background:#1E1B1A;color:#FBFAFA}.primary:hover{background:#4C4947}
+  .secondary{background:#fff;color:#1E1B1A}.secondary:hover{background:#4C4947;color:#FBFAFA}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  main{padding:32px;display:flex;flex-direction:column;gap:24px;align-items:flex-start}
+  .lay{position:relative;line-height:0;display:block}
+  .ico{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;display:block;height:auto}
+  #stage{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;line-height:0;max-width:100%}
+  #stage canvas{max-width:100%;height:auto;max-height:70vh;display:block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;width:100%}
+  .grid button{border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden;cursor:pointer;background:none;line-height:0}
+  .grid canvas{width:100%;height:auto;display:block}
+  details{border:1px solid var(--line);border-radius:12px;background:#fff}
+  summary{cursor:pointer;padding:14px 16px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;justify-content:space-between}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'+';font-size:16px;line-height:1}
+  details[open] summary::after{content:'\2212'}
+  .acc{padding:4px 16px 18px;display:flex;flex-direction:column;gap:18px}
+  .preview{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;max-width:100%}
+  .side-btns{display:flex;flex-direction:column;gap:10px}
+  .hint{font-size:13px;color:var(--muted)}
+  @media(max-width:800px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Gradient cover generator</h1>
+    <div><label class="t">Size</label><select id="sizes"></select></div>
+    <div><label class="t">Industry</label><div class="chips" id="palettes"></div></div>
+    <details><summary>Settings</summary><div class="acc">
+    <div><label class="t">Softness</label><input type="range" id="soft" min="0" max="100" value="95"></div>
+    <div><label class="t">Wave</label><input type="range" id="wave" min="0" max="100" value="8"></div>
+    <div><label class="t">Blob count</label><input type="range" id="blobs" min="3" max="8" value="5"></div>
+    <div><label class="t">Grain</label><input type="range" id="grain" min="0" max="100" value="12"></div>
+    <div><label class="t">Title (optional)</label><input type="text" id="title" placeholder="Sentence case title"></div>
+    <div><label class="t">Seed</label><input type="text" id="seed" value="1"></div>
+    </div></details>
+    <div class="hint">Colors come from the GWI color tokens. Same seed gives the same art.</div>
+  </aside>
+  <main>
+    <div class="hint" id="themeLabel" style="font-size:14px"></div>
+    <div class="preview">
+      <div id="stage"></div>
+      <div class="side-btns">
+        <button class="btn primary" id="shuffle">Shuffle</button>
+        <button class="btn secondary" id="png">Download SVG</button>
+      </div>
+    </div>
+    <div><label class="t">Variations - click to use</label></div>
+    <div class="grid" id="vars"></div>
+  </main>
+</div>
+<script>
+// Pink, Lime and Orange use the full token ramps (Components/tokens/color.json).
+// The other hues exist in the design system only as single data viz / accessory colors,
+// so their lighter and darker variants are derived by mixing that color with white or neutral.100.
+const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase()};
+const fromAnchors=(anchors)=>{
+  const cols=[];
+  anchors.forEach(a=>{cols.push(a, mix(a,'#FFFFFF',.35), mix(a,'#FFFFFF',.6), mix(a,'#1E1B1A',.25))});
+  return {base:mix(anchors[0],'#FFFFFF',.92), cols, text:'#1E1B1A'};
+};
+// Icons come from Components/Icons (Neutral 10 = color.neutral.10 #FBFAFA)
+const ICON_FILL='#FBFAFA', ICON_D={Activation:"M79.4062 55.8246C79.4062 59.3882 83.7148 61.1729 86.2347 58.653L117.076 27.812C118.638 26.2499 121.171 26.25 122.733 27.8123C124.295 29.3744 124.294 31.9068 122.732 33.4688L91.9085 64.2927C89.3886 66.8125 91.1733 71.1211 94.7369 71.1211H138.328C140.537 71.1211 142.328 72.912 142.328 75.1211C142.328 77.3302 140.537 79.1211 138.328 79.1211H94.7272C91.1635 79.1211 89.3789 83.4297 91.8987 85.9495L122.732 116.783C124.294 118.345 124.295 120.878 122.733 122.44C121.171 124.002 118.638 124.002 117.076 122.44L86.2347 91.5989C83.7148 89.0791 79.4062 90.8637 79.4062 94.4274V138.043C79.4062 140.252 77.6154 142.043 75.4062 142.043C73.1971 142.043 71.4062 140.252 71.4062 138.043V94.4518C71.4062 90.8882 67.0977 89.1035 64.5778 91.6234L33.7544 122.447C32.1922 124.009 29.6594 124.009 28.0974 122.447C26.5356 120.884 26.5357 118.352 28.0977 116.79L58.9382 85.9495C61.458 83.4297 59.6734 79.1211 56.1097 79.1211H12.4941C10.285 79.1211 8.49414 77.3302 8.49414 75.1211C8.49414 72.912 10.285 71.1211 12.4941 71.1211H56.1C59.6636 71.1211 61.4483 66.8125 58.9284 64.2927L28.0977 33.4619C26.5357 31.8999 26.5356 29.3675 28.0974 27.8054C29.6594 26.2431 32.1922 26.243 33.7544 27.8052L64.5778 58.6286C67.0977 61.1485 71.4062 59.3638 71.4062 55.8002V12.209C71.4062 9.99984 73.1971 8.20898 75.4062 8.20898C77.6154 8.20898 79.4062 9.99985 79.4062 12.209V55.8246Z",Shopping:"M74.998 0.0253906C87.0517 0.0253906 96.7117 2.8487 103.304 9.5127C109.887 16.1677 112.669 25.9049 112.669 38.0547V39.0009C112.669 41.3039 114.536 43.1709 116.839 43.1709H121.23C125.649 43.1709 129.23 46.7526 129.23 51.1709V141.975C129.23 146.393 125.649 149.975 121.23 149.975H28.7695C24.3513 149.975 20.7696 146.393 20.7695 141.975V51.1709C20.7695 46.7526 24.3513 43.1709 28.7695 43.1709H33.1601C35.4631 43.1709 37.3301 41.3039 37.3301 39.0009V38.0547C37.3301 25.9049 40.1115 16.1677 46.6943 9.5127C53.286 2.84876 62.9454 0.0254621 74.998 0.0253906ZM28.7695 137.805C28.7695 140.108 30.6365 141.975 32.9395 141.975H117.06C119.364 141.975 121.23 140.108 121.23 137.805V55.3409C121.23 53.0379 119.363 51.1709 117.06 51.1709H116.839C114.536 51.1709 112.669 53.0379 112.669 55.3409V62.8164C112.669 65.0255 110.878 66.8164 108.669 66.8164C106.46 66.8164 104.669 65.0255 104.669 62.8164V55.3409C104.669 53.0379 102.802 51.1709 100.499 51.1709H49.5001C47.197 51.1709 45.3301 53.0379 45.3301 55.3409V62.8164C45.3301 65.0255 43.5392 66.8164 41.3301 66.8164C39.1209 66.8164 37.3301 65.0255 37.3301 62.8164V55.3409C37.3301 53.0379 35.4631 51.1709 33.1601 51.1709H32.9395C30.6365 51.1709 28.7695 53.0379 28.7695 55.3409V137.805ZM74.998 8.02539C64.0496 8.02546 56.8747 10.5978 52.3828 15.1387C47.882 19.6888 45.3301 26.9671 45.3301 38.0547V39.0009C45.3301 41.3039 47.1971 43.1709 49.5001 43.1709H100.499C102.802 43.1709 104.669 41.3039 104.669 39.0009V38.0547C104.669 26.9671 102.117 19.6888 97.6162 15.1387C93.1241 10.5975 85.9478 8.02539 74.998 8.02539Z",Globe:"M75 0C116.421 0 150 33.5786 150 75C150 116.421 116.421 150 75 150C33.5786 150 0 116.421 0 75C0 33.5786 33.5786 0 75 0ZM49.4588 79C47.206 79 45.3917 80.8617 45.5202 83.1108C46.4568 99.4997 50.1849 113.906 55.4814 124.439C61.8698 137.144 69.2251 142 75 142C80.775 142 88.131 137.144 94.5195 124.439C99.8161 113.906 103.544 99.4997 104.481 83.1108C104.609 80.8617 102.795 79 100.542 79H49.4588ZM12.3606 79C10.059 79 8.22109 80.9425 8.50081 83.227C11.1902 105.192 24.5094 123.871 43.1565 133.962C46.6433 135.849 50.0425 131.447 48.2684 127.902C42.3592 116.092 38.4157 100.388 37.4955 82.8949C37.3816 80.7299 35.6141 79 33.4461 79H12.3606ZM116.554 79C114.386 79 112.618 80.7299 112.504 82.8948C111.584 100.388 107.641 116.091 101.732 127.901C99.9577 131.447 103.357 135.849 106.844 133.962C125.491 123.87 138.81 105.192 141.499 83.227C141.779 80.9425 139.941 79 137.639 79H116.554ZM48.2682 22.0976C50.0423 18.552 46.643 14.1499 43.1562 16.037C24.5092 26.1288 11.1902 44.808 8.5008 66.773C8.22109 69.0575 10.059 71 12.3606 71H33.4461C35.6141 71 37.3816 69.2701 37.4955 67.1051C38.4156 49.6118 42.359 33.9079 48.2682 22.0976ZM75 8C69.2251 8.00014 61.8698 12.8558 55.4814 25.5605C50.1849 36.094 46.4568 50.5003 45.5202 66.8892C45.3917 69.1383 47.206 71 49.4588 71H100.542C102.795 71 104.609 69.1383 104.481 66.8892C103.544 50.5003 99.8161 36.094 94.5195 25.5605C88.131 12.8555 80.775 8 75 8ZM106.844 16.0372C103.357 14.1501 99.958 18.5522 101.732 22.0978C107.642 33.908 111.585 49.6118 112.505 67.1052C112.619 69.2701 114.387 71 116.555 71H137.639C139.941 71 141.779 69.0575 141.499 66.773C138.81 44.8081 125.491 26.129 106.844 16.0372Z"};
+const ICON_SIZE=0.22; // fraction of the shorter edge
+const iconSvg=n=>`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><path d="${ICON_D[n]}" fill="${ICON_FILL}"/></svg>`;
+const iconUrl=n=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(iconSvg(n));
+// Icon sits as a separate vector layer on top of the generated art, never drawn into the canvas
+function addIcon(host,name,w,h){
+  if(!name) return;
+  const i=document.createElement('img'); i.src=iconUrl(name); i.alt=''; i.className='ico';
+  i.style.width=(ICON_SIZE*Math.min(w,h)/w*100)+'%';
+  host.appendChild(i);
+}
+const PALETTES = {
+  'Agency':       {theme:'Purple', icon:'Globe', ...fromAnchors(['#AF4CD9','#797EEA'])},
+  'Tech':         {theme:'Blue',   ...fromAnchors(['#0088FF','#207ECF'])},
+  'Media':        {theme:'Orange', base:'#FFF1E6', cols:['#FD9647','#D5661B','#FDC9A6','#FFE3D1','#FD9647','#D5661B'], text:'#1E1B1A'},
+  'CPG & Retail': {theme:'Lime', icon:'Shopping',   base:'#F5FFD7', cols:['#B9DB51','#D2EA88','#EDFFB8','#729508','#B9DB51','#D2EA88'], text:'#1E1B1A'},
+  'Sports':       {theme:'Teal', icon:'Activation',   ...fromAnchors([mix('#0EB082','#1EB1C1',.5)])},
+  'Gaming':       {theme:'Cyan',   ...fromAnchors(['#1EB1C1'])}
+};
+let state = {palette:'Agency', size:'395x222'};
+const SIZES=[['395x222','Thumbnail'],['486x486','Square card'],['864x486','Hero'],['1200x630','Social'],['1080x1080','Large square']];
+function buildSizes(){
+  const el=document.getElementById('sizes');
+  el.innerHTML=SIZES.map(([v,n])=>`<option value="${v}"${v===state.size?' selected':''}>${n} ${v.replace('x',' × ')}</option>`).join('');
+  el.onchange=()=>{state.size=el.value;draw()};
+}
+const $ = id => document.getElementById(id);
+
+function rng(seedStr){ // xmur3 + mulberry32
+  let h=1779033703^seedStr.length; for(let i=0;i<seedStr.length;i++){h=Math.imul(h^seedStr.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  let a=(h^=h>>>16)>>>0;
+  return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}
+
+function render(canvas, w, h, o){
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d'), R=rng(String(o.seed)), P=PALETTES[o.palette];
+  ctx.fillStyle=P.base; ctx.fillRect(0,0,w,h);
+  const m=Math.max(w,h), soft=o.soft/100;
+  // soft blobs via blurred radial gradients
+  const off=document.createElement('canvas'); off.width=w; off.height=h;
+  const c=off.getContext('2d');
+  // lightest shades dominate; darker shades are picked rarely, drawn last, and kept smaller
+  const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+  const cols=[...new Set([P.base,...P.cols])].sort((x,y)=>lum(y)-lum(x)), n=cols.length;
+  const pick=()=>Math.floor(Math.pow(R(),1.6)*n);
+  const blobs=[]; for(let i=0;i<o.blobs;i++) blobs.push({k:pick(),x:R()*w*1.2-w*.1,y:R()*h*1.2-h*.1,r:R(),a:R()});
+  // one deeper shade anchors a corner so the art builds from light to dark
+  if(blobs.length){const L=blobs[blobs.length-1];L.k=Math.max(L.k,Math.round((n-1)*.6));L.x=(R()<.5?.1:.9)*w;L.y=(.75+R()*.3)*h}
+  blobs.sort((p,q)=>p.k-q.k);
+  blobs.forEach(B=>{
+    const col=cols[B.k], dark=B.k/(n-1);
+    const r=m*(0.25+B.r*0.45)*(0.6+soft*0.7)*(1.15-0.6*dark);
+    const g=c.createRadialGradient(B.x,B.y,0,B.x,B.y,r);
+    g.addColorStop(0,col); g.addColorStop(1,col+'00');
+    c.globalAlpha=(0.4+B.a*0.4)*(1-0.35*dark); c.fillStyle=g; c.fillRect(0,0,w,h);
+  });
+  // wave ribbons: layered sine bands, rotated, filled with palette gradients
+  const wv=o.wave/100;
+  if(wv>0){
+    const layers=2+Math.round(wv*1), ang=(R()-.5)*0.6;
+    c.save(); c.translate(w/2,h/2); c.rotate(ang); c.translate(-w/2,-h/2);
+    const span=m*1.8, x0=(w-span)/2;
+    for(let i=0;i<layers;i++){
+      const t=(i+.5)/layers, by=-m*.3+t*(h+m*.6);
+      const amp=m*(0.01+0.035*wv)*(0.6+R()*0.8), f1=0.5+R()*0.5, f2=1+R()*0.8, p1=R()*6.28, p2=R()*6.28, a2=amp*.2;
+      const thick=m*(0.18+R()*0.25);
+      const yAt=(x,off2)=>by+off2+amp*Math.sin(x/span*6.28*f1+p1)+a2*Math.sin(x/span*6.28*f2+p2);
+      c.beginPath();
+      for(let s=0;s<=80;s++){const x=x0+span*s/80; s?c.lineTo(x,yAt(x-x0,0)):c.moveTo(x,yAt(x-x0,0))}
+      for(let s=80;s>=0;s--){const x=x0+span*s/80; c.lineTo(x,yAt(x-x0,thick))}
+      c.closePath();
+      const c1=cols[pick()], c2=cols[pick()];
+      const g=c.createLinearGradient(x0,by,x0+span,by+thick);
+      g.addColorStop(0,c1+'00'); g.addColorStop(.3,c1); g.addColorStop(.7,c2); g.addColorStop(1,c2+'00');
+      c.globalAlpha=.2+R()*.2; c.fillStyle=g; c.fill();
+    }
+    c.restore(); c.globalAlpha=1;
+  }
+  ctx.filter=`blur(${Math.round(m*(0.02+0.05*soft))}px)`;
+  ctx.drawImage(off,0,0); ctx.filter='none';
+  // grain
+  if(o.grain>0){
+    const id=ctx.getImageData(0,0,w,h), d=id.data, k=o.grain*0.5, GR=rng('g'+o.seed);
+    for(let i=0;i<d.length;i+=4){const n=(GR()-.5)*k; d[i]+=n; d[i+1]+=n; d[i+2]+=n}
+    ctx.putImageData(id,0,0);
+  }
+  if(o.title){
+    ctx.fillStyle=P.text; const fs=Math.round(w*0.065);
+    ctx.font=`${fs}px Ovo, serif`; ctx.textBaseline='alphabetic';
+    const pad=Math.round(w*0.07), maxW=w-pad*2, words=o.title.split(' '); let line='', lines=[];
+    for(const wd of words){const t=line?line+' '+wd:wd; if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=wd}else line=t}
+    lines.push(line);
+    const lh=fs*1.15; let y=h-pad-(lines.length-1)*lh;
+    lines.forEach((l,i)=>ctx.fillText(l,pad,y+i*lh));
+  }
+}
+
+function opts(over={}){
+  return {palette:state.palette, icon:PALETTES[state.palette].icon, soft:+$('soft').value, blobs:+$('blobs').value, wave:+$('wave').value, grain:+$('grain').value,
+          title:$('title').value.trim(), seed:$('seed').value||'1', ...over};
+}
+function draw(){
+  const P=PALETTES[state.palette]; $('themeLabel').innerHTML=`<b style="color:var(--text)">${state.palette}</b> &nbsp;·&nbsp; ${P.theme} theme`;
+  const [w,h]=state.size.split('x').map(Number);
+  const st=$('stage'); let c=st.querySelector('canvas'); if(!c){c=document.createElement('canvas');st.appendChild(c)}
+  render(c,w,h,opts());
+  st.querySelectorAll('.ico').forEach(e=>e.remove()); addIcon(st,P.icon,w,h);
+  const vars=$('vars'); vars.innerHTML='';
+  const base=+$('seed').value||1;
+  for(let i=1;i<=8;i++){
+    const s=String(base+i*7919), b=document.createElement('button'), cv=document.createElement('canvas');
+    render(cv,243,Math.round(243*h/w),opts({seed:s,title:''}));
+    const lay=document.createElement('span'); lay.className='lay'; lay.appendChild(cv); addIcon(lay,P.icon,w,h); b.appendChild(lay); b.onclick=()=>{$('seed').value=s;draw()}; vars.appendChild(b);
+  }
+}
+function buildPalettes(){
+  const el=$('palettes'); el.innerHTML='';
+  for(const [name,p] of Object.entries(PALETTES)){
+    const b=document.createElement('button'); b.className='chip'; b.setAttribute('aria-pressed',name===state.palette);
+    b.innerHTML=`<span class="sw">${p.cols.slice(0,3).map(c=>`<i style="background:${c}"></i>`).join('')}</span>${name}<small style="color:var(--muted);font-size:12px">${p.theme}</small>`;
+    b.onclick=()=>{state.palette=name;buildPalettes();draw()}; el.appendChild(b);
+  }
+}
+['soft','wave','blobs','grain','title','seed'].forEach(id=>$(id).addEventListener('input',draw));
+$('shuffle').onclick=()=>{$('seed').value=Math.floor(Math.random()*99999);draw()};
+function iconLayer(w,h){
+  const n=PALETTES[state.palette].icon; if(!n) return '';
+  const sz=ICON_SIZE*Math.min(w,h);
+  return `<svg x="${(w-sz)/2}" y="${(h-sz)/2}" width="${sz}" height="${sz}" viewBox="0 0 150 150"><path d="${ICON_D[n]}" fill="${ICON_FILL}"/></svg>`;
+}
+$('png').onclick=()=>{
+  const c=$('stage').querySelector('canvas'), w=c.width, h=c.height, data=c.toDataURL('image/png');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}" href="${data}" xlink:href="${data}"/>${iconLayer(w,h)}</svg>`;
+  const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  const a=document.createElement('a'); a.download=`gwi-${state.palette.toLowerCase().replace(/\W+/g,'-')}-${PALETTES[state.palette].theme.toLowerCase()}-${$('seed').value}.svg`;
+  a.href=url; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+buildPalettes(); buildSizes();
+(document.fonts?document.fonts.ready:Promise.resolve()).then(draw);
+</script>
+</body>
+</html>
